@@ -137,15 +137,15 @@ async function draw() {
 const png = (k, s, o) => shot(renderCard(k, s, o));
 async function shot(html) {
   const host = document.createElement("div"); host.innerHTML = html; $("render").append(host);
-  // html-to-image drops stylesheet rules inside an SVG, so write a map's colours onto its shapes first.
-  host.querySelectorAll(".map *").forEach(e => {
-    const c = getComputedStyle(e);
-    for (const k of ["fill", "fill-opacity", "stroke", "stroke-width", "stroke-linejoin", "paint-order", "font-family", "font-weight"]) e.style.setProperty(k, c.getPropertyValue(k));
-  });
-  await document.fonts.ready;
-  const blob = await htmlToImage.toBlob(host.firstElementChild, { width: 1080, height: 1920, pixelRatio: 1, cacheBust: true });
-  host.remove();
-  return blob;
+  try {
+    // html-to-image drops stylesheet rules inside an SVG, so write a map's colours onto its shapes first.
+    host.querySelectorAll(".map *").forEach(e => {
+      const c = getComputedStyle(e);
+      for (const k of ["fill", "fill-opacity", "stroke", "stroke-width", "stroke-linejoin", "paint-order", "font-family", "font-weight"]) e.style.setProperty(k, c.getPropertyValue(k));
+    });
+    await document.fonts.ready;
+    return await htmlToImage.toBlob(host.firstElementChild, { width: 1080, height: 1920, pixelRatio: 1, cacheBust: true });
+  } finally { host.remove(); }
 }
 function download(blob, name) {
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click();

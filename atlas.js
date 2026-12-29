@@ -40,6 +40,12 @@ function mainRings(shapes) {
   return rs.filter(x => x.a > rs[0].a * .05 && km(x.c, rs[0].c) < 3500);
 }
 
+// Fits an outline and its spots in the box. A few small islands have no outline, so those are framed by the spots alone.
+function frameOn(shapes, spots, W, H, pad) {
+  const land = mainRings(shapes).flatMap(x => x.r), at = spots.map(s => [s.lon, s.lat]), b = boxOf(land.length ? land : at);
+  return fit(centred((b[0] + b[2]) / 2, (b[1] + b[3]) / 2), [...land, ...at], W, H, pad, land.length ? 0 : .02);
+}
+
 /* ---- maps ---- */
 // Bubbles sized by area. The biggest are drawn first so that small ones stay visible on top.
 function bubbles(spots, p, max, big, k) {
@@ -85,8 +91,7 @@ function worldMap(g, v, W, H, k = 1) {
 function countryMap(g, c, W, H, k = 1) {
   const all = g.regions.filter(r => r.cc === c.cc), seen = new Set(c.regions.map(r => r.id)), max = Math.max(...c.spots.map(s => s.n));
   const part = (shapes, spots, w, h, inset) => {
-    const rings = mainRings(shapes.length ? shapes : g.world.filter(x => x.id === c.cc)), b = boxOf(rings.flatMap(x => x.r));
-    const p = fit(centred((b[0] + b[2]) / 2, (b[1] + b[3]) / 2), [...rings.flatMap(x => x.r), ...spots.map(s => [s.lon, s.lat])], w, h, (inset ? 6 : 16) * k);
+    const p = frameOn(shapes.length ? shapes : g.world.filter(x => x.id === c.cc), spots, w, h, (inset ? 6 : 16) * k);
     const near = inset ? [] : g.world.filter(x => x.id !== c.cc);
     return `<path class="land dim" d="${pathOf(near, p, w, h)}"/><path class="land" d="${pathOf(shapes.filter(s => !seen.has(s.id)), p, w, h)}"/>${shapes.filter(s => seen.has(s.id)).map(s => `<path class="land on" data-region="${s.id}" d="${pathOf([s], p, w, h)}"/>`).join("")}`
       + bubbles(spots, p, max, (inset ? 8 : 14) * k, inset ? k * .8 : k) + labels(spots, p, w, h, 11 * k, max, (inset ? 8 : 14) * k, inset ? 3 : 14, (inset ? 16 : 30) * k);
@@ -100,8 +105,7 @@ function countryMap(g, c, W, H, k = 1) {
 
 function regionMap(g, r, W, H) {
   const shape = g.regions.filter(x => x.id === r.id), max = Math.max(...r.spots.map(s => s.n));
-  const rings = mainRings(shape.length ? shape : g.world.filter(x => x.id === r.cc)), b = boxOf(rings.flatMap(x => x.r));
-  const p = fit(centred((b[0] + b[2]) / 2, (b[1] + b[3]) / 2), [...rings.flatMap(x => x.r), ...r.spots.map(s => [s.lon, s.lat])], W, H, 14);
+  const p = frameOn(shape.length ? shape : g.world.filter(x => x.id === r.cc), r.spots, W, H, 14);
   return svg(W, H, `Map of ${r.name}`, `<path class="land dim" d="${pathOf(g.regions.filter(x => x.id !== r.id && x.cc === r.cc), p, W, H)}"/><path class="land on" d="${pathOf(shape, p, W, H)}"/>` + bubbles(r.spots, p, max, 11, 1) + labels(r.spots, p, W, H, 11, max, 11, 6, r.spots.length > 6 ? 34 : 0));
 }
 

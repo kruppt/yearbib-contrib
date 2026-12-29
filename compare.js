@@ -37,7 +37,8 @@ function clock() {
   return { year: n.getFullYear(), m, label: `${d} ${MON[m]}`, past: x => x.getUTCMonth() < m || (x.getUTCMonth() === m && x.getUTCDate() <= d) };
 }
 function ticks(max) {
-  const raw = (max || 1) / 3, p = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(x => x * p).find(x => x >= raw);
+  max ||= 1; // all zeros still needs an axis
+  const raw = max / 3, p = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(x => x * p).find(x => x >= raw);
   const out = []; for (let t = 0; t < max + step * .999; t += step) out.push(t);
   return out;
 }
